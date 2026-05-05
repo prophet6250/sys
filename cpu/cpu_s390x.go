@@ -88,9 +88,13 @@ type function uint8
 
 const (
 	// KM{,A,C,CTR} function codes
-	aes128 function = 18 // AES-128
-	aes192 function = 19 // AES-192
-	aes256 function = 20 // AES-256
+	aes128          function = 18 // AES-128
+	aes192          function = 19 // AES-192
+	aes256          function = 20 // AES-256
+	xts_aes128      function = 50 // XTS-AES-128
+	xts_aes256      function = 52 // XTS-AES-256
+	full_xts_aes128 function = 82 // FULL-XTS-AES-128
+	full_xts_aes256 function = 84 // FULL-XTS-AES-256
 
 	// K{I,L}MD function codes
 	sha1     function = 1  // SHA-1
@@ -139,6 +143,8 @@ func doinit() {
 	// optional cryptographic functions
 	if S390X.HasMSA {
 		aes := []function{aes128, aes192, aes256}
+		xts_aes := []function{xts_aes128, xts_aes256}
+		full_xts_aes := []function{full_xts_aes128, full_xts_aes256}
 
 		// cipher message
 		km, kmc := kmQuery(), kmcQuery()
@@ -149,12 +155,18 @@ func doinit() {
 			if facilities.Has(msa4) {
 				kmctr := kmctrQuery()
 				S390X.HasAESCTR = kmctr.Has(aes...)
+
+				// KM-XTS-AES introduced in MSA-4
+				S390X.HasXTS = km.Has(xts_aes...)
 			}
 			if facilities.Has(msa8) {
 				kma := kmaQuery()
 				S390X.HasAESGCM = kma.Has(aes...)
 			}
 		}
+
+		// introduced in MSA-10, but no facility bit exists for this
+		S390X.HasFullXTS = km.Has(full_xts_aes...)
 
 		// compute message digest
 		kimd := kimdQuery() // intermediate (no padding)
